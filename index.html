@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Infrastructure & Resource Analysis</title>
+  <style>
+    body {
+      font-family: Georgia, serif;
+      max-width: 860px;
+      margin: 40px auto;
+      padding: 0 24px;
+      color: #1a1a2e;
+      background: #f9f9f9;
+      line-height: 1.7;
+    }
+    h1 { font-size: 1.7rem; border-bottom: 3px solid #1a1a2e; padding-bottom: 10px; }
+    h2 { font-size: 1.2rem; color: #2e3f6e; margin-top: 2rem; }
+    h3 { font-size: 1rem; color: #1a1a2e; margin-bottom: 4px; }
+    .slide { margin: 28px 0; background: #fff; }
+    .slide-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #888; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; }
+    th { background: #2e3f6e; color: #fff; text-align: left; padding: 8px 12px; }
+    td { border: 1px solid #ccc; padding: 8px 12px; vertical-align: top; }
+    tr:nth-child(even) td { background: #f0f3fb; }
+    ol { padding-left: 1.3rem; }
+    ol li { margin-bottom: 10px; }
+    .note { font-size: 0.85rem; color: #555; font-style: italic; margin-top: 8px; }
+    .callout { margin: 16px 0; font-size: 0.93rem; font-weight: bold;}
+  </style>
+</head>
+<body>
+
+  <h1>AI Infrastructure &amp; Resource Analysis</h1>
+  <p>A four-part breakdown of the technical pipeline, infrastructure requirements, and real costs of training modern large language models.</p>
+
+  <!-- Slide 1 -->
+  <div class="slide">
+    <h2>What It Actually Takes to Train a Frontier Model</h2>
+    <p>
+      Building a large language model — GPT, LLaMA, Gemini, Claude — is not a software project in the ordinary sense.
+      It runs closer to a civil engineering project: months of continuous operation, massive physical infrastructure, and costs that rule out most organizations before they write a single line of training code.
+    </p>
+    <p>
+      This guide tracks four resources that determine whether a training run succeeds or fails:
+      <strong>Data, Compute, Energy, and Time.</strong>
+    </p>
+    <div class="callout">
+      Model performance scales predictably with compute and data volume — the relationship is well-documented in scaling law research from Hoffmann et al. (2022) and others. The catch is that the upfront capital required to exploit those laws is measured in tens of millions of dollars per run.
+    </div>
+  </div>
+
+  <!-- Slide 2 -->
+  <div class="slide">
+    <h2>The Training Pipeline, Step by Step</h2>
+    <p>Raw text files do not become a production API on their own. The path between them follows a mostly fixed sequence:</p>
+
+    <ol>
+      <li>
+        <strong>Data Ingestion &amp; Curation</strong><br>
+        Engineers scrape open-web text, code repositories, digitized books, and academic papers. This forms the raw knowledge base. Quality here compounds downstream — garbage data does not wash out during training.
+      </li>
+      <li>
+        <strong>Preprocessing &amp; Tokenization</strong><br>
+        Duplicate content is removed, PII is stripped, and the remaining text is converted into numerical tokens the model can actually consume.
+      </li>
+      <li>
+        <strong>Unsupervised Pre-training</strong><br>
+        The model processes trillions of tokens by predicting the next one, over and over. This is where the bulk of the compute budget goes — typically 90%+ of the total run. Everything else is relatively cheap by comparison.
+      </li>
+      <li>
+        <strong>Instruction Fine-Tuning</strong><br>
+        The pre-trained base model is given curated prompt-response pairs so it learns to behave like a useful assistant rather than a raw autocomplete engine.
+      </li>
+      <li>
+        <strong>Alignment via RLHF or RLAIF</strong><br>
+        Human (or AI) feedback is used to reduce harmful outputs, limit hallucinations, and reinforce helpful behavior. This is where the safety work happens, not during pre-training.
+      </li>
+      <li>
+        <strong>Evaluation, Quantization &amp; Deployment</strong><br>
+        Final weights are tested against academic and safety benchmarks, compressed (e.g., FP32 to INT8) to cut inference costs, then deployed on cloud clusters built for low-latency serving.
+      </li>
+    </ol>
+  </div>
+
+  <!-- Slide 3 -->
+  <div class="slide">
+    <h2>The Four Cost Buckets</h2>
+    <p>Every training run requires planning across four resource categories that are tightly interdependent — you can't optimize one in isolation without hitting a wall in another.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Resource</th>
+          <th>What It Involves</th>
+          <th>What Drives the Bill</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Data</strong></td>
+          <td>Trillions of tokens across web crawls and licensed text archives</td>
+          <td>Filtering pipelines, deduplication infrastructure, and licensing fees for high-quality sources</td>
+        </tr>
+        <tr>
+          <td><strong>Compute</strong></td>
+          <td>GPU clusters (NVIDIA H100 or B200) linked via InfiniBand or NVLink fabrics</td>
+          <td>Hardware purchase or lease costs, data center rack fees, and networking overhead</td>
+        </tr>
+        <tr>
+          <td><strong>Energy</strong></td>
+          <td>Continuous megawatt-scale power draw plus cooling systems</td>
+          <td>Electricity contracts, green energy offsets, and the facility's PUE (Power Usage Effectiveness) rating</td>
+        </tr>
+        <tr>
+          <td><strong>Time</strong></td>
+          <td>Uninterrupted runs of weeks to months</td>
+          <td>Node failures that require rollbacks, engineering debugging time, and opportunity cost from delays</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="note">
+      Node failures mid-run are not edge cases — they're expected. At cluster scale, hardware fails regularly. Teams checkpoint training state frequently so a single failure doesn't cost weeks of compute.
+    </p>
+  </div>
+
+  <!-- Slide 4 -->
+  <div class="slide">
+    <h2>Real Numbers: LLaMA 3 and GPT-4</h2>
+    <p>
+      Two of the more discussed public cases give a rough sense of the scale involved.
+    </p>
+
+    <h3>Data</h3>
+    <p>
+      Meta's LLaMA 3 70B was trained on approximately 15 trillion tokens. Getting there required building multi-language filtering systems from scratch and assembling code repositories specifically to improve reasoning performance.
+    </p>
+
+    <h3>Compute</h3>
+    <p>
+      Runs at this scale use clusters of tens of thousands of H100 GPUs — Meta's LLaMA 3 training infrastructure reached around 24,000 units connected via InfiniBand. Total energy consumption across a single run runs into thousands of megawatt-hours.
+    </p>
+
+    <h3>Cost</h3>
+    <p>
+      When you add hardware depreciation, facility power, engineering salaries, and time, a single foundational model run costs well into the tens of millions of dollars. OpenAI's GPT-4 training costs have been estimated publicly at over $100M, though Meta has not released equivalent figures for LLaMA.
+    </p>
+
+    <div class="callout">
+      The barrier to entry is not algorithmic. The Transformer architecture is public. The scaling laws are published. What smaller organizations can't replicate is the physical infrastructure — the clusters, the power contracts, the cooling systems, and the months of uninterrupted operation those require.
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="slide">
+    <div class="slide-label">Summary</div>
+    <h2>Why This Matters Beyond the Labs</h2>
+    <p>
+      Consumers see a text box. Behind it is months of data processing, tens of thousands of GPUs, and enough electricity to run a small town.
+      That gap between interface and infrastructure is worth understanding — not just for budgeting, but because it explains why frontier model development is concentrated in a handful of organizations worldwide.
+    </p>
+    <p>
+      Knowing what pre-training actually costs also clarifies where the real leverage is: fine-tuning and alignment are comparatively cheap. Most practical model customization happens there, not in pre-training. That's where smaller teams can still compete.
+    </p>
+  </div>
+
+</body>
+</html>
